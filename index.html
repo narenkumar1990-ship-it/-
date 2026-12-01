@@ -466,7 +466,7 @@ const i=document.getElementById("pinp");i.addEventListener("input",()=>{if(i.val
 <div id="eout" class="cs" style="text-align:left;margin:4px 0 8px"></div>
 <div class="r np" id="ekjw" style="display:none"><span>જમા</span><select id="ekj" style="flex:1;width:auto;min-width:0"></select></div>
 <div class="r"><select id="xtraS" style="flex:1;width:auto;min-width:0"><option value="">પ્રકાર પસંદ કરો</option><option>PIPE</option><option>PR</option><option>એક્સ્ટ્રા સેલ</option><option>5KG SV</option><option>19KG SV</option><option>અન્ય</option></select><input id="xtra" type="number" inputmode="numeric"></div>
-<input class="l" id="xtraR" placeholder="રિમાર્ક / નોંધ લખો" style="display:none;margin:0 0 8px"><input type="hidden" id="jmK"><input type="hidden" id="jmA"><input type="hidden" id="jmR"><div id="jmV" class="cs" style="text-align:left;margin:0 0 8px"></div>
+<input class="l" id="xtraR" placeholder="રિમાર્ક / નોંધ લખો" style="display:none;margin:0 0 8px"><input type="hidden" id="jmK"><input type="hidden" id="jmA"><input type="hidden" id="jmR"><input type="hidden" id="ekD"><div id="jmV" class="cs" style="text-align:left;margin:0 0 8px"></div>
 <div class="r"><span>કુલ રકમ</span><span class="tot" id="tot">0</span></div></div>
 
 <div class="card deduct-card" id="deductCard"><h2>બાદ</h2>
@@ -541,12 +541,16 @@ $("rows").innerHTML=rows;
 $("notes").innerHTML=D.map(d=>`<div class="r"><span>${d} ×</span><input type="number" inputmode="numeric" id="n${d}"><span id="s${d}" style="width:70px;text-align:right">0</span></div>`).join("");
 $("dt").value=new Date().toLocaleDateString("en-CA");
 const ids=()=>[...document.querySelectorAll("input")].map(e=>e.id).filter(i=>i&&!["ea","en","fa","fb","hs","imf"].includes(i));
+const ekDI=()=>($("ekD").value||"").split("¦").filter(Boolean).map(t=>{const p=t.split("§");return{k:p[0],t:p[1]||""}});
+const ekRows=v=>(v||"").split("¦").filter(Boolean).map(t=>'<tr><td colspan="9" style="text-align:left">✅ '+esc(t.split("§")[1]||"")+'</td></tr>').join("");
+const ekPush=(k,t)=>{const E=$("ekD");E.value=(E.value?E.value+"¦":"")+k+"§"+t;E.dispatchEvent(new Event("input",{bubbles:true}))};
+const ekPop=k=>{const E=$("ekD");E.value=ekDI().filter(o=>o.k!==k).map(o=>o.k+"§"+o.t).join("¦");E.dispatchEvent(new Event("input",{bubbles:true}))};
 function calc(){
  emUpd();tot=0;
  T.forEach((t,i)=>{const q=n($("q"+i).value),c=Math.max(0,q-n($("v"+i).value)-n($("o"+i).value)-n($("p"+i).value)),r=n($("r"+i).value),a=c*r;tot+=a;$("cb"+i).textContent=q?c:""});
  cz.forEach((e,i)=>{const c=Math.max(0,n(e.q)-n(e.v)-n(e.o)-n(e.p)),a=c*n(e.r);tot+=a;const cb=$("cbz"+i);if(cb)cb.textContent=n(e.q)?c:""});
  tot+=n($("xtra").value)+n($("jmA").value);
- $("jmV").innerHTML=n($("jmA").value)?"✅ "+esc($("jmR").value)+" · <b>"+f(n($("jmA").value))+'</b> <span class="x np" onclick="jmClr()">✕</span>':"";
+ $("jmV").innerHTML=(n($("jmA").value)?"✅ "+esc($("jmR").value)+" · <b>"+f(n($("jmA").value))+'</b> <span class="x np" onclick="jmClr()">✕</span>':"")+ekDI().map(o=>"<div>✅ "+esc(o.t)+"</div>").join("");
  kh=xs.reduce((a,e)=>a+n(e.a),0);$("upadTotal").textContent=f(xs.reduce((t,e)=>t+(e.c==="ઉપાડ"?n(e.a):0),0));
  $("xp").innerHTML=xs.filter(e=>e.c!=="ઉપાડ"&&(e.a||isT(e))).map(e=>`<div class="r"><span>${esc(e.c)}${e.r?" · "+esc(e.r):""}</span><span>-${f(e.a)}</span></div>`).join("");
  exp=tot-n($("onl").value)-kh-n($("of").value)-n($("fh").value);
@@ -564,10 +568,10 @@ const isU=e=>e.c==="ઉપાડ"&&(e.r||"").trim()!=="",off=e=>e.bk===false,isT
 const isE=e=>!off(e)&&(e.c==="ખાલી બાકી"||e.c==="ખાલી અને પૈસા બાકી"),isM=e=>!off(e)&&(e.c==="પૈસા બાકી"||e.c==="ખાલી અને પૈસા બાકી"||isU(e)||!!e.bk);
 const bkOwn=(e,x)=>isE(e)&&x&&pendOf(x).some(p=>p.pend>0);
 function bkSt(e,x){const pe=x?pendOf(x).filter(p=>p.pend>0):[],o=pe.filter(p=>p.rem>0),a=[];
- if(isE(e)&&pe.length)a.push(o.length?"ખાલી ⏳ "+o.map(p=>p.k+" "+p.rem).join(", ")+" બાકી":"ખાલી ✅ જમા");
+ if(isE(e)&&pe.length)a.push(o.length?"ખાલી ⏳ "+o.map(p=>p.k+" "+p.rem).join(", ")+" બાકી":"ખાલી ✅ "+[...new Set(pe.flatMap(p=>p.cl.map(c=>fd(c.dt))))].join(", ")+" એ જમા");
  if(isM(e)||(isE(e)&&!pe.length))a.push((isE(e)&&isM(e)?"પૈસા ":"")+(e.j?"✅ "+fd(e.j)+" એ જમા":"⏳ બાકી"));
  return a.join(" · ")}
-const bkL=(e,x)=>esc(e.c)+(e.r?" · "+esc(e.r):"")+(isT(e)&&e.j?" · "+bkSt(e,x):""),bkV=e=>e.a?f(e.a):(isT(e)?(e.j?"જમા ✅":"બાકી"):f(e.a));
+const bkL=(e,x)=>esc(e.c)+(e.r?" · "+esc(e.r):"")+(isT(e)&&(e.j||(isE(e)&&x&&(x.cl||[]).length))?" · "+bkSt(e,x):""),bkV=e=>e.a?f(e.a):(isT(e)?(e.j?"જમા ✅":"બાકી"):f(e.a));
 const bkN=x=>{const e=(x.xs||[]).find(e=>isE(e)&&(e.r||"").trim()),r=e?e.r.trim():((x.d&&x.d.ekr)||"").trim();return r?r+" · ":""};
 const RM=["સરના કહેવાથી","બાલ વિકાસ યોજના","ડિસ્કાઉન્ટ","ઉપાડ"].concat(BK,["અન્ય"]);
 let XU=[];try{XU=JSON.parse(localStorage.getItem("xu")||"[]")}catch(e){}
@@ -610,9 +614,9 @@ function emRow(x,i){const P=pendOf(x).filter(p=>p.pend);if(!P.length)return"";le
 const emS=()=>{const t={};let c=0;load().forEach(x=>{const o=pendOf(x).filter(p=>p.rem>0);if(o.length)c++;o.forEach(p=>t[p.k]=(t[p.k]||0)+p.rem)});const ks=Object.keys(t);
  return ks.length?"<b>⏳ ખાલી બાકી ચાલુ:</b> "+ks.map(k=>esc(k)+" "+t[k]).join(", ")+" ("+c+" હિસાબ) "+'<span class="pl np" style="width:auto;border-radius:14px;padding:0 10px;margin:4px 0 0;font-size:12px" onclick="ekAll()">✅ બધા ખાલી જમા કરો</span>':"✅ કોઈ ખાલી બાકી નથી"};
 function emSave(i,nx,h){delete nx.id;const x=h[i];if(DB&&x.id){DB.doc("hisab/"+x.id).set(nx).catch(()=>alert("સેવ થયું નહીં"))}else{h[i]=nx;save(h);render()}}
-window.ekc=i=>{const h=load(),x=h[i];if(!x)return;const today=new Date().toLocaleDateString("en-CA"),add=[];
+window.ekc=(i,fm)=>{const h=load(),x=h[i];if(!x)return;const today=(fm&&$("dt").value)||new Date().toLocaleDateString("en-CA"),add=[];
  pendOf(x).filter(p=>p.rem>0).forEach(p=>{const v=prompt(fd(x.d.dt)+" · "+bkN(x)+p.k+"\nબાકી ખાલી: "+p.rem+"\nઆજે ("+fd(today)+") કેટલા ખાલી જમા થયા?",String(p.rem)),k=Math.min(p.rem,Math.max(0,parseInt(v)||0));if(k>0)add.push({dt:today,k:p.k,n:k})});
- if(add.length)emSave(i,{...x,cl:(x.cl||[]).concat(add)},h)};
+ if(add.length){emSave(i,{...x,cl:(x.cl||[]).concat(add)},h);if(fm)add.forEach(a=>ekPush(dkey(x)+"|"+a.k+"|"+a.n+"|"+a.dt,fd(x.d.dt)+" નો "+bkN(x)+a.k+" × "+a.n+" ખાલી જમા"))}};
 window.ekAll=()=>{const h=load(),today=tdy(),J=[];h.forEach((x,i)=>{const add=pendOf(x).filter(p=>p.rem>0).map(p=>({dt:today,k:p.k,n:p.rem}));if(add.length)J.push({i,x,add})});
  if(!J.length){alert("કોઈ ખાલી બાકી નથી");return}
  const t={};J.forEach(o=>o.add.forEach(a=>t[a.k]=(t[a.k]||0)+a.n));
@@ -620,7 +624,7 @@ window.ekAll=()=>{const h=load(),today=tdy(),J=[];h.forEach((x,i)=>{const add=pe
  if(DB){J.forEach(o=>{if(!o.x.id)return;const nx={...o.x,cl:(o.x.cl||[]).concat(o.add)};delete nx.id;DB.doc("hisab/"+o.x.id).set(nx).catch(()=>alert("સેવ થયું નહીં"))})}
  else{J.forEach(o=>{h[o.i]={...o.x,cl:(o.x.cl||[]).concat(o.add)}});save(h);render()}};
 window.ekd=i=>{const h=load(),x=h[i];if(!x||!(x.cl||[]).length)return;const l=x.cl[x.cl.length-1];
- if(confirm("છેલ્લી જમા ભૂલ સુધારવી છે?\n"+fd(l.dt)+" · "+l.k+" · "+l.n))emSave(i,{...x,cl:x.cl.slice(0,-1)},h)};
+ if(confirm("છેલ્લી જમા ભૂલ સુધારવી છે?\n"+fd(l.dt)+" · "+l.k+" · "+l.n)){emSave(i,{...x,cl:x.cl.slice(0,-1)},h);ekPop(dkey(x)+"|"+l.k+"|"+l.n+"|"+l.dt)}};
 /* જમા ફિલ્ટર (રિફિલ બોક્સ): બાદ બોક્સમાં લખેલા ખાલી બાકી / પૈસા બાકી રિમાર્ક અહીં આવે. પસંદ કરો → આજની તારીખે જમા */
 const stl=()=>{const m=new Map();load().forEach(x=>{((x.d&&x.d.jmK)||"").split(",").filter(Boolean).forEach(t=>m.set(t,(x.d&&x.d.dt)||""))});return m};
 function emSel(){const s=$("ekj");if(!s)return;const L=[],ST=stl();
@@ -647,7 +651,7 @@ window.jmAdd=(e,x)=>{const a=n(e.a);if(!a||e.c==="ખાલી બાકી")ret
 window.jmClr=()=>{$("jmA").value="";$("jmR").value="";calc();$("jmA").dispatchEvent(new Event("input",{bubbles:true}))};
 window.bkGo=function(ev){const v=ev?decodeURIComponent(ev):"";if(!v)return;
  const p=v.split("|"),h=load();
- if(p[0]==="e"){const i=h.findIndex(x=>x.d&&dkey(x)===p.slice(1).join("|"));if(i>=0)ekc(i);return}
+ if(p[0]==="e"){const i=h.findIndex(x=>x.d&&dkey(x)===p.slice(1).join("|"));if(i>=0)ekc(i,1);return}
  const j=+p[1],i=h.findIndex(x=>x.d&&dkey(x)===p.slice(2).join("|")),x=h[i],e=x&&(x.xs||[])[j];if(!e)return;
  if(confirm("✅ "+fd(tdy())+" એ જમા કરવું છે?\n\n"+fd(x.d.dt)+" · "+e.c+" · "+(e.r||"")+(e.a?" · ₹"+e.a:""))){emSave(i,{...x,xs:x.xs.map((y,k)=>k===j?{...y,j:tdy()}:y)},h);jmAdd(e,x)}};
 $("xtraS").addEventListener("change",function(){const v=this.value,und=v.indexOf("undo:")===0;if(v.indexOf("pend:")!==0&&!und)return;
@@ -783,13 +787,13 @@ window.pH=i=>{if((tot||act)&&!confirm("અત્યારનો હિસાબ 
 function blk(x,G){const d=x.d,tr=a=>"<tr>"+a.map(v=>"<td>"+v+"</td>").join("")+"</tr>";
  let tot=0;
  const L=T.map((t,i)=>{const q=n(d["q"+i]),o=n(d["o"+i]),p=n(d["p"+i]),r=(d["r"+i]===undefined||d["r"+i]==="")?t[1]:n(d["r"+i]),c=Math.max(0,q-n(d["v"+i])-o-p);tot+=c*r;return[t[0],q,n(d["e"+i])||"",n(d["v"+i])||"",o,p,c,r,c*r]});
- (x.cz||[]).filter(e=>n(e.q)).forEach(e=>{const q=n(e.q),o=n(e.o),p=n(e.p),r=n(e.r),c=Math.max(0,q-n(e.v)-o-p);tot+=c*r;L.push([esc(e.nm||"નવી સાઈઝ"),q,n(e.e)||"",n(e.v)||"",o,p,c,r,c*r])});const xt=n(d.xtra),jm=n(d.jmA);tot+=xt+jm;
+ (x.cz||[]).filter(e=>n(e.q)||n(e.e)||n(e.v)).forEach(e=>{const q=n(e.q),o=n(e.o),p=n(e.p),r=n(e.r),c=Math.max(0,q-n(e.v)-o-p);tot+=c*r;L.push([esc(e.nm||"નવી સાઈઝ"),q,n(e.e)||"",n(e.v)||"",o,p,c,r,c*r])});const xt=n(d.xtra),jm=n(d.jmA);tot+=xt+jm;
  const oi=n(d.onl),of=n(d.of),fh=n(d.fh),kI=n(d.khIn),XS=(x.xs||[]).filter(e=>e.a||isT(e));
  const kh=kI+fh+(x.xs||[]).reduce((a,e)=>a+e.a,0),exp=tot-oi-of-kh;
  const N=D.map(v=>[v,n(d["n"+v]),v*n(d["n"+v])]),pc=n(d.pc);
  const act=pc+N.reduce((a,r)=>a+r[2],0),diff=act-exp;
  const EH="";
- const h=`<div class="db"><div class="hd"><b>તારીખ: ${fd(d.dt)}</b> &nbsp; ડીલીવરી મેન: ${esc(d.nm||"")}</div><div class="pw"><div><h2>રિફિલ</h2><table><tr><th>સાઈઝ</th><th>ભરેલા</th><th>ખાલી</th><th>SV</th><th>ઓનલાઈન</th><th>પેટીએમ</th><th>કેશ</th><th>ભાવ</th><th>રકમ</th></tr>${L.filter(r=>r[1]).map(tr).join("")}${xt?xrow(d.xtraS,d.xtraR,xt):""}${jm?`<tr><td colspan="5">${esc(d.jmR||"બાકી જમા")}</td><td colspan="4">${f(jm)}</td></tr>`:""}<tr><th>કુલ</th><td colspan="8"><b>${f(tot)}</b></td></tr></table><table>${oi?`<tr><td>ચા</td><td>-${f(oi)}</td></tr>`:""}${of?`<tr><td>ઓફિસ</td><td>-${f(of)}</td></tr>`:""}${fh?`<tr><td>ફૂલ હાર</td><td>-${f(fh)}</td></tr>`:""}${kI?`<tr><td>ખર્ચા</td><td>-${f(kI)}</td></tr>`:""}${XS.map(e=>tr([bkL(e,x),e.a?"-"+f(e.a):bkV(e)])).join("")}<tr><td><b>કેશ મળવી જોઈએ</b></td><td><b>${f(exp)}</b></td></tr></table>${EH}</div><div><h2>નોટો</h2><table>${N.filter(r=>r[1]).map(r=>tr([r[0]+" ×",r[1],f(r[2])])).join("")}${pc?`<tr><td>પરચુરણ</td><td></td><td>${f(pc)}</td></tr>`:""}<tr><td><b>ગણેલ કેશ</b></td><td></td><td><b>${f(act)}</b></td></tr></table><h2>${Math.abs(diff)<.5?"✅ હિસાબ બરાબર":(diff>0?"વધારો ":"ઘટ ")+f(Math.abs(diff))}</h2></div></div></div>`;
+ const h=`<div class="db"><div class="hd"><b>તારીખ: ${fd(d.dt)}</b> &nbsp; ડીલીવરી મેન: ${esc(d.nm||"")}</div><div class="pw"><div><h2>રિફિલ</h2><table><tr><th>સાઈઝ</th><th>ભરેલા</th><th>ખાલી</th><th>SV</th><th>ઓનલાઈન</th><th>પેટીએમ</th><th>કેશ</th><th>ભાવ</th><th>રકમ</th></tr>${L.filter(r=>r[1]||r[2]||r[3]).map(tr).join("")}${xt?xrow(d.xtraS,d.xtraR,xt):""}${jm?`<tr><td colspan="5">${esc(d.jmR||"બાકી જમા")}</td><td colspan="4">${f(jm)}</td></tr>`:""}${ekRows(d.ekD)}<tr><th>કુલ</th><td colspan="8"><b>${f(tot)}</b></td></tr></table><table>${oi?`<tr><td>ચા</td><td>-${f(oi)}</td></tr>`:""}${of?`<tr><td>ઓફિસ</td><td>-${f(of)}</td></tr>`:""}${fh?`<tr><td>ફૂલ હાર</td><td>-${f(fh)}</td></tr>`:""}${kI?`<tr><td>ખર્ચા</td><td>-${f(kI)}</td></tr>`:""}${XS.map(e=>tr([bkL(e,x),e.a?"-"+f(e.a):bkV(e)])).join("")}<tr><td><b>કેશ મળવી જોઈએ</b></td><td><b>${f(exp)}</b></td></tr></table>${EH}</div><div><h2>નોટો</h2><table>${N.filter(r=>r[1]).map(r=>tr([r[0]+" ×",r[1],f(r[2])])).join("")}${pc?`<tr><td>પરચુરણ</td><td></td><td>${f(pc)}</td></tr>`:""}<tr><td><b>ગણેલ કેશ</b></td><td></td><td><b>${f(act)}</b></td></tr></table><h2>${Math.abs(diff)<.5?"✅ હિસાબ બરાબર":(diff>0?"વધારો ":"ઘટ ")+f(Math.abs(diff))}</h2></div></div></div>`;
  return{h,tot,act,diff,exp}}
 function pR(){const L=load().filter(inR).sort((a,b)=>(a.d.dt||"").localeCompare(b.d.dt||""));
  if(!L.length){alert("આ તારીખોમાં કોઈ હિસાબ સેવ નથી");return}
@@ -839,7 +843,7 @@ async function dl(kind){
  if(!d){d={save:async({filename,data})=>{const b=new Blob(["\ufeff"===data[0]?data:data],{type:filename.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}}
  const dt=$("dt").value||"hisab",nm=$("nm").value||"";
  const L=T.map((t,i)=>{const q=n($("q"+i).value),o=n($("o"+i).value),p=n($("p"+i).value),r=n($("r"+i).value),c=Math.max(0,q-n($("v"+i).value)-o-p);return[t[0],q,n($("e"+i).value)||"",n($("v"+i).value)||"",o,p,c,r,c*r]});
- cz.filter(e=>n(e.q)).forEach(e=>{const q=n(e.q),o=n(e.o),p=n(e.p),r=n(e.r),c=Math.max(0,q-n(e.v)-o-p);L.push([e.nm||"નવી સાઈઝ",q,n(e.e)||"",n(e.v)||"",o,p,c,r,c*r])});const N=D.map(x=>[x,n($("n"+x).value),x*n($("n"+x).value)]);
+ cz.filter(e=>n(e.q)||n(e.e)||n(e.v)).forEach(e=>{const q=n(e.q),o=n(e.o),p=n(e.p),r=n(e.r),c=Math.max(0,q-n(e.v)-o-p);L.push([e.nm||"નવી સાઈઝ",q,n(e.e)||"",n(e.v)||"",o,p,c,r,c*r])});const N=D.map(x=>[x,n($("n"+x).value),x*n($("n"+x).value)]);
  const oi=n($("onl").value),of=n($("of").value),pc=n($("pc").value),fh=n($("fh").value),xt=n($("xtra").value),jm=n($("jmA").value),jmR=$("jmR").value,xr=$("xtraR").value.trim();
  try{
  if(kind==="csv"){
@@ -848,7 +852,7 @@ async function dl(kind){
   s+=csvRow(["સાઈઝ","ભરેલા","ખાલી","SV","ઓનલાઈન","પેટીએમ","કેશ","ભાવ","રકમ"]);
   L.forEach(r=>s+=csvRow(r));
   const xl=xlab($("xtraS").value,xr);if(xt)s+=csvRow(["એક્સ્ટ્રા"+(xl?" · "+xl:""),"","","","","","","",xt]);
-  if(jm)s+=csvRow([jmR||"બાકી જમા","","","","","","","",jm]);s+=csvRow(["કુલ રકમ","","","","","","","",tot]);
+  if(jm)s+=csvRow([jmR||"બાકી જમા","","","","","","","",jm]);ekDI().forEach(o=>s+=csvRow([o.t,"","","","","","","",""]));s+=csvRow(["કુલ રકમ","","","","","","","",tot]);
   s+=csvRow(["કપાત","રકમ","રિમાર્ક"]);
   if(oi)s+=csvRow(["ચા",oi,""]);if(of)s+=csvRow(["ઓફિસ",of,""]);if(fh)s+=csvRow(["ફૂલ હાર",fh,""]);
   if(n($("khIn").value))s+=csvRow(["ખર્ચા",n($("khIn").value),""]);
@@ -876,7 +880,7 @@ tr:last-child td{background:var(--wash);font-weight:700}
 h2:last-of-type{padding:10px;border:1px solid #d7e7df;border-radius:8px;background:#edf6f1;color:#137a69;text-align:center}
 @page{size:A4 portrait;margin:12mm}
 @media print{body{max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{font-size:19px}p{margin-bottom:10px}h2{margin-top:10px}table{margin:4px 0 8px}td,th{padding:4px 6px;font-size:10px}tr{break-inside:avoid;page-break-inside:avoid}}
-</style></head><body><h1>શ્રી નૃસિંહ કૃપા ગેસ એજન્સી</h1><p>તારીખ: ${fd(dt)} &nbsp; ડીલીવરી મેન: ${esc(nm)}</p><h2>રિફિલ</h2><table><tr><th>સાઈઝ</th><th>ભરેલા</th><th>ખાલી</th><th>SV</th><th>ઓનલાઈન</th><th>પેટીએમ</th><th>કેશ</th><th>ભાવ</th><th>રકમ</th></tr>${L.filter(r=>r[1]).map(tr).join("")}${xt?xrow($("xtraS").value,xr,xt):""}${jm?`<tr><td colspan="5">${esc(jmR||"બાકી જમા")}</td><td colspan="4">${f(jm)}</td></tr>`:""}<tr><th>કુલ</th><td colspan="8"><b>${f(tot)}</b></td></tr></table><table>${oi?`<tr><td>ચા</td><td>-${f(oi)}</td></tr>`:""}${of?`<tr><td>ઓફિસ</td><td>-${f(of)}</td></tr>`:""}${fh?`<tr><td>ફૂલ હાર</td><td>-${f(fh)}</td></tr>`:""}${n($("khIn").value)?`<tr><td>ખર્ચા</td><td>-${f(n($("khIn").value))}</td></tr>`:""}${xs.filter(e=>e.a||isT(e)).map(e=>tr([bkL(e),e.a?"-"+f(e.a):bkV(e)])).join("")}<tr><td><b>કેશ મળવી જોઈએ</b></td><td><b>${f(exp)}</b></td></tr></table><h2>નોટો</h2><table>${N.filter(r=>r[1]).map(r=>tr([r[0]+" ×",r[1],f(r[2])])).join("")}${pc?`<tr><td>પરચુરણ</td><td></td><td>${f(pc)}</td></tr>`:""}<tr><td><b>ગણેલ કેશ</b></td><td></td><td><b>${f(act)}</b></td></tr></table><h2>${Math.abs(diff)<.5?"✅ હિસાબ બરાબર":(diff>0?"વધારો ":"ઘટ ")+f(Math.abs(diff))}</h2></body></html>`;
+</style></head><body><h1>શ્રી નૃસિંહ કૃપા ગેસ એજન્સી</h1><p>તારીખ: ${fd(dt)} &nbsp; ડીલીવરી મેન: ${esc(nm)}</p><h2>રિફિલ</h2><table><tr><th>સાઈઝ</th><th>ભરેલા</th><th>ખાલી</th><th>SV</th><th>ઓનલાઈન</th><th>પેટીએમ</th><th>કેશ</th><th>ભાવ</th><th>રકમ</th></tr>${L.filter(r=>r[1]||r[2]||r[3]).map(tr).join("")}${xt?xrow($("xtraS").value,xr,xt):""}${jm?`<tr><td colspan="5">${esc(jmR||"બાકી જમા")}</td><td colspan="4">${f(jm)}</td></tr>`:""}${ekRows($("ekD").value)}<tr><th>કુલ</th><td colspan="8"><b>${f(tot)}</b></td></tr></table><table>${oi?`<tr><td>ચા</td><td>-${f(oi)}</td></tr>`:""}${of?`<tr><td>ઓફિસ</td><td>-${f(of)}</td></tr>`:""}${fh?`<tr><td>ફૂલ હાર</td><td>-${f(fh)}</td></tr>`:""}${n($("khIn").value)?`<tr><td>ખર્ચા</td><td>-${f(n($("khIn").value))}</td></tr>`:""}${xs.filter(e=>e.a||isT(e)).map(e=>tr([bkL(e),e.a?"-"+f(e.a):bkV(e)])).join("")}<tr><td><b>કેશ મળવી જોઈએ</b></td><td><b>${f(exp)}</b></td></tr></table><h2>નોટો</h2><table>${N.filter(r=>r[1]).map(r=>tr([r[0]+" ×",r[1],f(r[2])])).join("")}${pc?`<tr><td>પરચુરણ</td><td></td><td>${f(pc)}</td></tr>`:""}<tr><td><b>ગણેલ કેશ</b></td><td></td><td><b>${f(act)}</b></td></tr></table><h2>${Math.abs(diff)<.5?"✅ હિસાબ બરાબર":(diff>0?"વધારો ":"ઘટ ")+f(Math.abs(diff))}</h2></body></html>`;
   if(kind==="print"){const bd=h.match(/<body>([\s\S]*)<\/body>/)[1],k=bd.indexOf("<h2>નોટો</h2>"),m=bd.match(/^<h1>[\s\S]*?<\/p>/)[0];$("pv").innerHTML=m+'<div class="pw"><div>'+bd.slice(m.length,k)+'</div><div>'+bd.slice(k)+'</div></div>';const pv=$("pv");pv.style.cssText="display:block;position:absolute;left:-9999px;top:0;font-size:11px";let s=1;const fit=()=>{pv.style.width=(741/s)+"px";return pv.offsetHeight*s};for(let i=0;i<8;i++){const hh=fit();if(hh>516)s*=516/hh*0.97;else if(hh<440&&s<1.5)s=Math.min(1.5,s*Math.min(1.25,516/hh*0.97));else break}pv.style.cssText="";pv.style.setProperty("--w",(741/s)+"px");pv.style.setProperty("--z",s);document.body.classList.add("pp");const cl=()=>{document.body.classList.remove("pp");$("pv").innerHTML=""};window.onafterprint=cl;setTimeout(cl,60000);window.print();return}
   await d.save({filename:"hisab-"+dt+".html",data:h});
  }
@@ -990,7 +994,7 @@ const iv=setInterval(()=>{if(!DB)return;clearInterval(iv);DB.doc("settings/price
 try{localStorage.removeItem("draft1")}catch(e){}
 /* 10. WhatsApp સ્લિપ */
 $("actions").insertAdjacentHTML("beforeend",'<button id="wsb" style="background:#25d366">📤 WhatsApp સ્લિપ</button>');
-$("wsb").onclick=()=>{calc();const R=T.map((t,i)=>[t[0],n($("q"+i).value),n($("e"+i).value),n($("v"+i).value),Math.max(0,n($("q"+i).value)-n($("v"+i).value)-n($("o"+i).value)-n($("p"+i).value)),n($("r"+i).value)]).concat(cz.filter(e=>n(e.q)).map(e=>[e.nm||"નવી સાઈઝ",n(e.q),n(e.e),n(e.v),Math.max(0,n(e.q)-n(e.v)-n(e.o)-n(e.p)),n(e.r)])).filter(r=>r[1]);
+$("wsb").onclick=()=>{calc();const R=T.map((t,i)=>[t[0],n($("q"+i).value),n($("e"+i).value),n($("v"+i).value),Math.max(0,n($("q"+i).value)-n($("v"+i).value)-n($("o"+i).value)-n($("p"+i).value)),n($("r"+i).value)]).concat(cz.filter(e=>n(e.q)||n(e.e)||n(e.v)).map(e=>[e.nm||"નવી સાઈઝ",n(e.q),n(e.e),n(e.v),Math.max(0,n(e.q)-n(e.v)-n(e.o)-n(e.p)),n(e.r)])).filter(r=>r[1]);
  if(!R.length&&!tot){alert("પહેલા હિસાબ ભરો");return}
  const s="*"+fd($("dt").value)+" · "+$("nm").value+"*\n"+R.map(r=>r[0]+": ભરેલા "+r[1]+", ખાલી "+r[2]+", SV "+r[3]+", કેશ "+r[4]+" × "+r[5]).join("\n")+"\n\nકુલ રકમ: "+f(tot)+"\nકેશ મળવી જોઈએ: "+f(exp)+"\nગણેલ કેશ: "+f(act)+"\n"+(Math.abs(diff)<.5?"✅ હિસાબ બરાબર":(diff>0?"વધારો ":"ઘટ ")+f(Math.abs(diff)));
  window.open("https://wa.me/?text="+encodeURIComponent(s),"_blank")};
